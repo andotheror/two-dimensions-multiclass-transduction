@@ -402,6 +402,6 @@ The reduction of \citet{dughmi2025transductive} shows that an agnostic transduct
 
 For multiclass classification, \citet{asilis2024regularization} give the exact Hamming-hypergraph formulation. Every labeling is a vertex, coordinate fibers are hyperedges, and each vertex receives credit equal to its Hamming distance from \(\cH\). A fractional Hall condition characterizes the smallest excess outdegree. Bounding that condition directly by \(\DS\) and \(\Nat\) would be an alternative route to Theorem~\ref{thm:main}. Our proof avoids a weighted orientation theorem by constructing a learner through reserved random blocks.
 
-The transductive online papers of \citet{hanneke2024multiclass} and \citet{hanneke2026universal} study a different protocol. The learner predicts a long ordered sequence and observes each label after prediction. Their level-constrained Littlestone dimensions can be infinite even when DS dimension is one. Those results neither imply nor conflict with the batch leave-one-out law here.
+The transductive online papers of \citet{hanneke2024multiclass} and \citet{hanneke2026universal} study a different protocol. The learner predicts a long ordered sequence and observes each label after prediction. The level-constrained Littlestone dimension can be infinite even when DS dimension is one \citep{hanneke2024multiclass}. Those results neither imply nor conflict with the batch leave-one-out law here.
 
 \end{document}
