@@ -43,7 +43,7 @@ We resolve the question up to logarithmic factors. For every multiclass class \(
 \]
 The result holds for arbitrary label spaces. The two terms are both necessary. A DS pseudo-cube gives the realizable \(\DS/n\) obstruction, while a Natarajan cube with repeated points and fair labels gives the agnostic \(\sqrt{\Nat/n}\) obstruction.
 
-The upper bound uses a random-reservation principle. The learner deliberately ignores a constant fraction of the visible labels, which makes the true test point uniform in a large unseen block. We combine realizable compression, a label-space reduction, and inside-menu agnostic compression across this finite-population split. A direct without-replacement multiplicative-weights lemma preserves the fast \(\DS/n\) term. Consequently, agnostic multiclass PAC and transductive learning obey the same two-dimension law up to logarithmic factors. More sharply, with \(k\) visible labels and any number of hidden labels, the fluctuation term becomes \(\sqrt{L^\star\Nat/k}\) up to logarithms, where \(L^\star\) is the best full-population error. For \(\Nat\ge2\) we match this dependence at every risk budget.
+The upper bound uses a random-reservation principle. The learner reserves two random blocks of visible labels for realizable compression and a label-space reduction, which makes the true test point uniform in the large remaining block. On this block it uses all visible labels in a leave-one-out rule based on a shattering potential, which Pabbaraju recently introduced for list learning. A direct without-replacement multiplicative-weights lemma preserves the fast \(\DS/n\) term. Consequently, agnostic multiclass PAC and transductive learning obey the same two-dimension law up to logarithmic factors, and the square-root term loses only one logarithm inside the root. More sharply, with \(k\) visible labels and any number of hidden labels, the fluctuation term becomes \(\sqrt{L^\star\Nat/k}\) up to logarithms, where \(L^\star\) is the best full-population error. For \(\Nat\ge2\) we match this dependence at every risk budget.
 \end{abstract}
 
 \section{Introduction}
@@ -64,14 +64,14 @@ c\min\left\{1,\frac{\DS}{n}+\sqrt{\frac{\Nat}{n}}\right\}
 \le \epsilon^{\mathrm{tr}}_{\cH}(n)
 \le C\min\left\{1,
 \frac{\DS\log^2(en)}{n}
-+\sqrt{\frac{\Nat\log^3(en)}{n}}
++\sqrt{\frac{\Nat\log(en)}{n}}
 \right\}.
 \]
 The result permits an infinite or uncountable label space.
 
-The upper bound rests on a simple change in how the visible sample is used. Given the hidden index, the learner chooses three disjoint random blocks from the \(n-1\) visible examples and ignores all other visible labels. Equivalently, the three blocks can be chosen first from the full population, after which the hidden index is uniform in their complement. The ignored points turn the single hidden label into a uniformly random point of a large unseen block. This permits finite-population generalization without requiring leave-one-out stability.
+The upper bound rests on a simple change in how the visible sample is used. Given the hidden index, the learner chooses two disjoint random blocks from the \(n-1\) visible examples and builds a finite menu of labels from them. Equivalently, the two blocks can be chosen first from the full population, after which the hidden index is uniform in their complement. The other visible labels are not used for the menu, so the hidden label is a uniformly random point of a large block that the menu has not seen. This permits finite-population generalization without requiring leave-one-out stability.
 
-We then adapt the three-stage label-space reduction of \citet{cohen2025natarajan}. The first block creates a finite cover using realizable compression. The second runs multiplicative weights to reduce the pointwise label space. The third performs inside-menu agnostic compression. Two standard compression arguments transfer to random splits. We use a finite-population multiplicative-weights lemma. Although the examples arrive without replacement, the expected number of rewards earned by sampled experts is constant because each expert can newly cover only a disjoint part of the population. This preserves the \(1/n\) approximation term.
+We then adapt the three-stage label-space reduction of \citet{cohen2025natarajan}. The first block creates a finite cover using realizable compression. The second runs multiplicative weights to reduce the pointwise label space. In the third stage we replace inside-menu compression by the shattering potential of \citet{pabbaraju2026optimal}, whose average over orders is a leave-one-out rule that competes with every hypothesis on every fixed population. It uses all remaining labels, and we make it adapt to the risk of the comparator. A standard compression argument transfers to random splits. We use a finite-population multiplicative-weights lemma. Although the examples arrive without replacement, the expected number of rewards earned by sampled experts is constant because each expert can newly cover only a disjoint part of the population. This preserves the \(1/n\) approximation term.
 
 The lower bounds reveal why both dimensions remain necessary in the transductive model. For the Natarajan term, repeat each shattered point and independently assign one of its two witness labels. The hidden label is an independent fair bit, while the best hypothesis chooses each block majority after seeing the entire population. For the DS term, orient the coordinate fibers of a pseudo-cube. Every orientation has average outdegree proportional to the pseudo-cube dimension, even after the population is padded by repetitions.
 
@@ -80,7 +80,7 @@ Our result answers the multiclass instance of the open question of \citet{dughmi
 \paragraph{Contributions.}
 \begin{enumerate}
 \item We characterize agnostic multiclass transductive error up to logarithmic factors by separate DS and Natarajan terms, for arbitrary label spaces.
-\item We introduce a random-reservation reduction that transfers a structured three-stage PAC learner to every fixed finite population.
+\item We introduce a random-reservation reduction that transfers the menu construction of PAC learning to every fixed finite population, and we combine it with a leave-one-out rule inside the menu.
 \item We prove a without-replacement multiplicative-weights menu lemma with miss probability \(O(\log|F|/n)\).
 \item We match the risk dependence at every holdout size for \(\Nat\ge2\) (Theorem~\ref{thm:optimistic}). The lower bound enforces the risk budget on every realized population.
 \end{enumerate}
@@ -122,7 +122,7 @@ There are universal constants \(c,C>0\) such that every nonempty \(\cH\subseteq 
 \epsilon^{\mathrm{tr}}_{\cH}(n)
 &\le C\min\left\{1,
 \frac{\DS\log^2(en)}{n}
-+\sqrt{\frac{\Nat\log^3(en)}{n}}
++\sqrt{\frac{\Nat\log(en)}{n}}
 \right\}.
 \label{eq:upper-main}
 \end{align}
@@ -156,28 +156,18 @@ We state the tools used by the upper bound. All populations below are finite mul
 
 A deterministic selection scheme \(\cA=(\kappa,\rho)\) of size \(k(m)\) selects an ordered tuple of at most \(k(m)\) input examples, with repetition allowed, and reconstructs a predictor from that tuple. It is a realizable compression scheme if its reconstruction realizes every realizable input sequence. Recent one-inclusion and boosting results imply the following fact.
 
-For a loss \(\ell\), an \(\ell\)-sample compression scheme additionally requires its reconstruction on every input sequence to have empirical \(\ell\)-loss no larger than the empirical \(\ell\)-loss of any comparator in \(\cH\). Thus empirical optimality is part of the guarantee, not an extra property of the reconstruction.
-
-\begin{proposition}[Compression ingredients]
+\begin{proposition}[Compression ingredient]
 \label{prop:compression}
 If \(\cH\) has finite DS dimension \(\DS\), it admits a deterministic realizable compression scheme of size
 \[
 k_1(m)\le C\DS\log(em).
 \]
-For every menu \(\mu:X\to2^Y\) of size at most \(p\), \(\cH\) admits a deterministic sample compression scheme for
-\[
-\ell_\mu(g,(x,y))=\1\{y\in\mu(x),\ g(x)\ne y\}
-\]
-of size
-\[
-k_2(m)\le C\Nat\log(ep)\log(em).
-\]
-Both statements hold for arbitrary label spaces.
+This holds for arbitrary label spaces.
 \end{proposition}
 
-The first statement combines the density theorem of \citet{pabbaraju2026optimal} with the weak-learning-to-compression construction of \citet{david2016supervised}. The exact construction is also given by \citet[Corollary C.2]{cohen2025natarajan}. The second statement is \citet[Proposition 3.6]{cohen2025natarajan}. Appendix~\ref{app:ingredients} records the reduction and the infinite-label point.
+This combines the density theorem of \citet{pabbaraju2026optimal} with the weak-learning-to-compression construction of \citet{david2016supervised}. The exact construction is also given by \citet[Corollary C.2]{cohen2025natarajan}. Appendix~\ref{app:ingredients} records the reduction and the infinite-label point.
 
-For a fixed comparator \(h\), let \(A(h)\) denote the examples in \(A\) correctly labeled by \(h\). Applying the first scheme to \(A(h)\) produces a predictor that may disagree with \(h\), but not on any point of \(A\) where \(h\) is correct.
+For a fixed comparator \(h\), let \(A(h)\) denote the examples in \(A\) correctly labeled by \(h\). Applying the scheme to \(A(h)\) produces a predictor that may disagree with \(h\), but not on any point of \(A\) where \(h\) is correct.
 
 \begin{lemma}[Finite-population compression cover]
 \label{lem:cover}
@@ -212,56 +202,40 @@ If \(T\le N/2\) and \(U=R\setminus\{Z_1,\ldots,Z_T\}\), then every \(f^\star\in 
 
 This is the main new technical lemma. Its proof has two parts. First, the expected reward of \(f^\star\) at every round upper bounds its final unseen miss rate. This follows from exchangeability of the remaining permutation and monotonicity as the menu grows. Second, the expected cumulative reward of the sampled experts is at most two. To see this, define \(D_t\subseteq R\) as the points newly covered by \(f_t\). The sets \(D_t\) are disjoint. Conditional on the past and \(f_t\), the reward probability is at most \(|D_t|/(N-T+1)\). Summing gives at most \(N/(N-T+1)\le2\). The multiplicative-weights regret inequality completes the proof. Appendix~\ref{app:mw} is formal.
 
-\subsection{Agnostic compression across a split}
+\subsection{Leave-one-out prediction inside a menu}
 
-The final tool converts empirical optimality on one random block into excess control on another.
+For a menu \(\mu\) let \(\ell_\mu(p,(x,y))=\1\{y\in\mu(x)\}(1-p(y))\) be the loss of a prediction \(p\) that assigns nonnegative weights of total at most one to the labels in \(\mu(x)\). For a hypothesis \(h\) this is \(\ell_\mu(h,(x,y))=\1\{y\in\mu(x),h(x)\ne y\}\).
 
-\begin{lemma}[Random-split agnostic compression]
-\label{lem:split}
-Let a fixed population \(R\) of size \(N\) be split uniformly into \(C\) and \(V\), where \(|C|,|V|\ge N/3\). Let \(\ell\in[0,1]\), and let a deterministic \(\ell\)-sample compression scheme of size at most \(k\) output \(\widehat h\) on \(C\). Then every fixed comparator \(h\) in the benchmark class satisfies
+\begin{lemma}[Leave-one-out rule inside a menu]
+\label{lem:loo}
+Let \(\Nat\ge1\), let \(\mu\) be a fixed menu of size at most \(p\), and let \(R=(z_1,\ldots,z_N)\) be a fixed population. There is a rule that predicts at \(x_i\) from \(\mu\), all instances and \(R_{-i}\) such that its average loss satisfies, for every \(h\in\cH\),
 \[
-\E\big[L_V^\ell(\widehat h)-L_V^\ell(h)\big]
-\le C\sqrt{\frac{(k+1)\log(eN)}{N}}.
+L_R^\mu(\text{rule})\le L_R^\mu(h)+C\left(\sqrt{a\,L_R^\mu(h)}+a\right),\qquad a=\frac{\Nat\log(eNp)}N.
 \]
 \end{lemma}
 
-Conditional on \(R\), every possible output lies in a family of size at most \((k+1)N^k\). Hoeffding's comparison theorem for sampling without replacement \citep{hoeffding1963probability,serfling1974probability} and a union bound control the difference between its losses on \(C\) and \(V\). Empirical optimality on \(C\) then gives the result. Appendix~\ref{app:split} includes the calculation.
-
-\paragraph{Relative version.}
-Write \(a=(k+1)\log(eN)/N\). The same left side is bounded by
-\begin{equation}\label{eq:rel}
- O\left(\sqrt{a L_R^\ell(h)}+a\right).
-\end{equation}
-Indeed let \(M=|\cG_R|\) be the number of possible reconstructions, \(m=|C|\), and \(X=\E L_R^\ell(\widehat h)\). For each candidate \(g\) and \(\lambda>0\), Hoeffding's convex comparison with independent sampling gives
-\[
- \E\exp\left(m\left[(1-e^{-\lambda})L_R^\ell(g)-\lambda L_C^\ell(g)\right]\right)\le1.
-\]
-For one independent observation this follows from \(e^{-\lambda z}\le 1-(1-e^{-\lambda})z\) on the unit interval. Sum over candidates, retain the selected term and use Jensen's inequality. With \(Y=\E L_C^\ell(\widehat h)\le L_R^\ell(h)\), we get
-\[
- (1-\lambda/2)X\le Y+\frac{\log M}{m\lambda}.
-\]
-Thus \(X-Y\le \lambda Y+2\log(M)/(m\lambda)\) for \(0<\lambda\le1\). Take \(\lambda=\sqrt{a/(L_R^\ell(h)+a)}\). Since \(\E L_V^\ell(\widehat h)=Y+(N/|V|)(X-Y)\), the claim follows.
+This is the finite-population guarantee of \citet[Section 5]{pabbaraju2026optimal} with one label per point, where the error term is \(\sqrt a+a\). The proof there bounds the excess for each value of a tuning parameter. We add a combination of these values that adapts to the unknown risk. The proof is short, and we give it in Appendix~\ref{app:split}. The rule fixes an order of the population and processes the points before \(x_i\). Each label in the menu is retained with a fixed probability. The weight of a label \(y\) at \(x_i\) is the expected number of shattered label pairs of the hypotheses that agree with the retained labels and predict \(y\), relative to the same number without the last condition. The average over all orders is a leave-one-out rule.
 
 \section{The transductive learner}
 \label{sec:upper}
 
-For \(n\) below a universal constant, use an arbitrary predictor and enlarge the universal constant in Theorem~\ref{thm:main}. Henceforth fix a population \(S\) of sufficiently large size \(n\), and let \(I\) be the uniform hidden index. Put \(q=\lfloor n/4\rfloor\). From the visible indices \([n]\setminus\{I\}\), choose disjoint blocks \(A,B,C\), each of size \(q\), uniformly in sequence. Give every block an independent uniform order. The learner ignores every visible label outside these blocks.
+For \(n\) below a universal constant, use an arbitrary predictor and enlarge the universal constant in Theorem~\ref{thm:main}. Henceforth fix a population \(S\) of sufficiently large size \(n\), and let \(I\) be the uniform hidden index. Put \(q=\lfloor n/4\rfloor\). From the visible indices \([n]\setminus\{I\}\), choose disjoint blocks \(A,B\), each of size \(q\), uniformly in sequence. Give every block an independent uniform order.
 
 The joint distribution has an equivalent deferred-decision form:
 \begin{equation}
 \label{eq:deferred}
-A,B,C\text{ are chosen first from }S,
+A,B\text{ are chosen first from }S,
 \qquad
-V=S\setminus(A\cup B\cup C),
+R=S\setminus(A\cup B),
 \qquad
-I\sim\operatorname{Unif}(V).
+I\sim\operatorname{Unif}(R).
 \end{equation}
-Both orders assign the same probability to every disjoint tuple \((A,B,C,I)\). Thus the expected test loss conditional on \((A,B,C)\) is exactly \(L_V(\widehat h)\).
+Both orders assign the same probability to every disjoint tuple \((A,B,I)\). Thus the expected test loss conditional on \((A,B)\) is the average leave-one-out loss on \(R\).
 
-The learner uses Proposition~\ref{prop:compression} in three stages.
+The learner has three stages.
 
 \paragraph{Stage 1: finite cover.}
-Let \((\kappa_1,\rho_1)\) be the realizable compression scheme. Construct
+Let \((\kappa_1,\rho_1)\) be the realizable compression scheme of Proposition~\ref{prop:compression}. Construct
 \[
 F_A=\left\{
 \rho_1(t):t\in\bigcup_{j=0}^{k_1(q)}A^j
@@ -273,9 +247,9 @@ Then \(|F_A|\le(q+1)^{k_1(q)+1}\). For every \(h\in\cH\), the reconstruction \(f
 Run the procedure of Lemma~\ref{lem:mw} on the ordered block \(B\), with expert set \(F_A\) and \(T=q\). This produces a menu \(\mu\) of size at most \(q\).
 
 \paragraph{Stage 3: inside-menu learning.}
-Run the inside-menu compression scheme on \(C\) and output its reconstructed classifier \(\widehat h\). Predict \(\widehat h(x_I)\).
+Apply the rule of Lemma~\ref{lem:loo} to the population \(R\) and the menu \(\mu\), and predict a random label at \(x_I\) with the resulting weights. If the weights do not add up to one, use a fixed label for the rest.
 
-The algorithm is information valid. It selects \(A,B,C\) from visible examples and never uses labels in \(V\), even when they are available.
+The algorithm is information valid. It uses the instances in \(R\) and every visible label, but not the label of \(x_I\). We write \(L_R(\widehat h)\) and \(L_R^\mu(\widehat h)\) for the average leave-one-out losses of the final predictions on \(R\).
 
 \begin{proof}[Proof of the upper bound in Theorem~\ref{thm:main}]
 The result is trivial when \(\Nat=0\), so assume \(\Nat\ge1\). Fix
@@ -287,41 +261,38 @@ An empirical minimizer exists because the possible empirical errors lie in \(\{0
 Lemma~\ref{lem:cover}, followed by random subdivision of \(S\setminus A\), gives
 \begin{equation}
 \label{eq:cover-rate}
-\E L_V\big(\1\{h^\star(x)=y\ne f_{h^\star,A}(x)\}\big)
+\E L_R\big(\1\{h^\star(x)=y\ne f_{h^\star,A}(x)\}\big)
 \le C\frac{\DS\log^2(en)}{n}.
 \end{equation}
 Conditional on \(A\), Lemma~\ref{lem:mw} applies to the remaining population because \(q\le(n-q)/2\). Since
 \[
 \log|F_A|\le C\DS\log^2(en),
 \]
-another subdivision step gives
+it gives
 \begin{equation}
 \label{eq:menu-rate}
-\E L_V\big(\1\{f_{h^\star,A}(x)=y,\ y\notin\mu(x)\}\big)
+\E L_R\big(\1\{f_{h^\star,A}(x)=y,\ y\notin\mu(x)\}\big)
 \le C\frac{\DS\log^2(en)}{n}.
 \end{equation}
 
-Conditional on \((A,B,\mu)\), the blocks \(C,V\) form a uniform split of the remaining population, with both sizes at least one third of it. The inside-menu scheme has size
-\[
-k_2(q)\le C\Nat\log^2(en).
-\]
-Lemma~\ref{lem:split} yields
+Conditional on \((A,B)\), the menu \(\mu\) and the population \(R\) are fixed, and \(|R|\ge\frac n2\). The menu has at most \(n\) labels per point. Lemma~\ref{lem:loo} yields
 \begin{equation}
 \label{eq:inside-rate}
-\E\left[L_V^{\mu}(\widehat h)-L_V^{\mu}(h^\star)\right]
-\le C\sqrt{\frac{\Nat\log^3(en)}{n}}.
+\E\left[L_R^{\mu}(\widehat h)-L_R^{\mu}(h^\star)\right]
+\le C\left(\sqrt{b\,\E L_R^\mu(h^\star)}+b\right),\qquad b=\frac{\Nat\log(en)}n.
 \end{equation}
+If \(b\le1\), the right side is at most \(2C\sqrt b\), and otherwise the cap at one applies.
 
 For every fixed menu and population,
 \begin{align}
-L_V(\widehat h)-L_V(h^\star)
-\le {}&L_V^\mu(\widehat h)-L_V^\mu(h^\star)\notag\\
-&+L_V\big(\1\{h^\star(x)=y,\ y\notin\mu(x)\}\big).
+L_R(\widehat h)-L_R(h^\star)
+\le {}&L_R^\mu(\widehat h)-L_R^\mu(h^\star)\notag\\
+&+L_R\big(\1\{h^\star(x)=y,\ y\notin\mu(x)\}\big).
 \label{eq:inside-decomp}
 \end{align}
 The final miss event is contained in the union of the events in \eqref{eq:cover-rate} and \eqref{eq:menu-rate}. Combining the displays gives the right side of \eqref{eq:upper-main} without the cap at one.
 
-Finally, \eqref{eq:deferred} makes the expected test loss equal to \(\E L_V(\widehat h)\). The set \(V\) is a uniform subset of \(S\), so \(\E L_V(h^\star)=L_S(h^\star)\). The trivial upper bound one supplies the cap.
+Finally, \eqref{eq:deferred} makes the expected test loss equal to \(\E L_R(\widehat h)\). The set \(R\) is a uniform subset of \(S\), so \(\E L_R(h^\star)=L_S(h^\star)\). The trivial upper bound one supplies the cap.
 \end{proof}
 
 \section{Risk adaptation for every holdout size}\label{sec:optimistic}
@@ -330,15 +301,15 @@ Let \(k\ge1\) labels be visible in a uniform split of \(N=k+u\) positions, with 
 \begin{theorem}\label{thm:optimistic}
 For \(0\le\tau\le1\) a single rule independent of \(\tau\) achieves
 \[
- R_\tau(k,u)\le C\min\left\{1,\frac{\DS\log^3(ek)}k+\sqrt{\frac{\tau\Nat\log^3(ek)}k}\right\}.
+ R_\tau(k,u)\le C\min\left\{1,\frac{\DS\log^2(ek)}k+\sqrt{\frac{\tau\Nat\log(ek)}k}\right\}.
 \]
 If \(\Nat\ge2\), then \(R_\tau(k,u)\ge c\min\{1,\DS/k+\sqrt{\tau\Nat/k}\}\).
 \end{theorem}
 
 \begin{proof}
-In the one-hole proof replace \eqref{eq:inside-rate} by \eqref{eq:rel}, conditional on the first two blocks and menu. The remaining population \(R\) is a uniform subset before conditioning and \(L_R^\mu(h^\star)\le L_R(h^\star)\). Jensen's inequality therefore bounds the expected inside-menu excess by \(O(\sqrt{a L^\star}+a)\) for \(a=O(\Nat\log^3(en)/n)\). The other terms are unchanged and \(\Nat\le\DS\).
+In \eqref{eq:inside-rate} we have \(L_R^\mu(h^\star)\le L_R(h^\star)\) and \(\E L_R(h^\star)=L^\star\) for a population of size \(n\) with one hidden label. So the excess is at most \(O(\sqrt{bL^\star}+b)\) plus the bounds \eqref{eq:cover-rate} and \eqref{eq:menu-rate}, and \(\Nat\le\DS\).
 
-For each hidden position run this one-hole rule on that position and the \(k\) visible examples in random order. A uniform hidden target gives a uniform subpopulation of size \(k+1\) with a uniform hole. Its expected optimum is at most \(L^\star\) by testing the full minimizer. Jensen's inequality proves the upper bound.
+For each hidden position run this one-hole rule on that position and the \(k\) visible examples in random order. A uniform hidden target gives a uniform subpopulation of size \(k+1\) with a uniform hole. The rule is applied with \(n=k+1\). The expected optimum is at most \(L^\star\) by testing the full minimizer. Jensen's inequality proves the upper bound.
 
 The realizable construction in Appendix~\ref{sec:extension} gives \(\Omega(\min\{1,\DS/k\})\) even at \(\tau=0\). It suffices to consider \(2\le\Nat<k\) and \(\tau k\ge\Nat\), since otherwise that term suffices. Take \(r=\Nat-1\) shattered coordinates and reserve one additional shattered coordinate as an anchor. Fix \(m=\lfloor \tau N\rfloor\) positions as active. All other positions have the anchor feature and a fixed witness label. Draw each active feature independently and uniformly from the \(r\) coordinates. Independent fair signs on the coordinates choose their preferred witness labels. On each visit draw that label independently with probability \((1+\gamma)/2\), and the other otherwise, where
 \[
@@ -391,13 +362,16 @@ For \(d=1\), the Natarajan obstruction already dominates the desired \(1/n\) ter
 \citet{asilis2024regularization} formulate multiclass agnostic transduction as orienting a Hamming hypergraph with vertex credits equal to distance from \(\cH\). Their agnostic Hall complexity exactly characterizes optimal transductive error, but it is not bounded there by statistical dimensions. \citet{dughmi2025transductive} solve the binary case by showing that symmetrization enlarges discounted density until the full Boolean cube is reached, then invoke Rademacher complexity. That symmetrization is specific to two labels. Our proof instead constructs a transductive learner and exposes the separate DS and Natarajan roles.
 
 \paragraph{Agnostic multiclass PAC learning.}
-\citet{cohen2025natarajan} introduce the three-stage cover, multiplicative-weights, and inside-menu architecture. Their bound is expressed through the optimal constant-error realizable complexity. \citet{pabbaraju2026optimal} prove that one-inclusion density is at most DS dimension, closing the realizable gap and yielding the two-dimension PAC rate. Our random-reservation analysis transfers this architecture to a fixed population. The finite-population menu analysis retains the fast DS term. For finite alphabets, \citet{li2026optimistic} obtain optimistic PAC rates. Their Lemma~3.7 gives a deterministic leave-one-out inequality for fractional predictions inside a fixed menu, with a tuning parameter governing the tradeoff against the comparator. Our risk bound uses a random split and empirical compression inside the menu. It holds for arbitrary label spaces and a risk budget imposed on every fixed population before the split.
+\citet{cohen2025natarajan} introduce the three-stage cover, multiplicative-weights, and inside-menu architecture. Their bound is expressed through the optimal constant-error realizable complexity. \citet{pabbaraju2026optimal} prove that one-inclusion density is at most DS dimension, closing the realizable gap and yielding the two-dimension PAC rate. Our random-reservation analysis transfers this architecture to a fixed population. The finite-population menu analysis retains the fast DS term. The current version of \citet{pabbaraju2026optimal} also determines the sample complexity of agnostic list learning. For this purpose it proves a leave-one-out guarantee for the loss inside a menu that is fixed independently of the data, and converts it to a PAC guarantee by the theorem of \citet{dughmi2025transductive}. The menu itself is built from independent samples there, so a guarantee for fixed populations does not follow directly. We use his rule as our third stage. The construction of a menu inside a fixed population, its random reservation, the adaptation to the risk and the lower bounds are not in that work. For finite alphabets, \citet{li2026optimistic} obtain optimistic PAC rates. Their Lemma~3.7 gives a deterministic leave-one-out inequality for fractional predictions inside a fixed menu, with a tuning parameter governing the tradeoff against the comparator. Our risk bound uses a menu from reserved blocks and a tuning-free rule inside it. It holds for arbitrary label spaces and a risk budget imposed on every fixed population before the split.
+
+\paragraph{Leave-one-out oracle inequalities.}
+For finite classes of real-valued experts, \citet{gao2026minimax} determine the optimal excess of proper leave-one-out rules on fixed inputs, including its dependence on the best loss. \citet{qian2026multiplicative} prove leave-one-out inequalities with a constant factor larger than one before the comparator loss, among others for VC classes. These results do not cover multiclass classes with infinitely many labels, for which no finite cover is available before the labels are seen. \citet{hanneke2026multiple} study PAC learning with several correct labels per example.
 
 \paragraph{Other transductive models.}
 Multiclass transductive online learning reveals the full instance sequence and then predicts many labels sequentially. Its rates are governed by level-constrained Littlestone-type dimensions \citep{hanneke2024multiclass,hanneke2026universal}. This differs from the batch leave-one-out model studied here. Recent work separates local regularizers from general multiclass transductive learners \citep{jafar2025local}, and a subsequent construction gives the corresponding separation for fixed local scores in PAC learning \citep{hou2026local}. Our learner is highly improper and does not contradict either separation.
 
 \paragraph{Limitations and open questions.}
-The logarithmic gap comes from boosting weak learners into compression, enumerating reconstructed families, and inside-menu compression. Removing it may require a direct weighted orientation of the multiclass agnostic Hamming hypergraph. Our result is information-theoretic. Like the underlying one-inclusion and compression constructions, it need not be computationally efficient. It also does not provide a black-box reduction for arbitrary bounded losses.
+The logarithmic gap in the DS term comes from boosting weak learners into compression and enumerating reconstructed families. The logarithm in the Natarajan term comes from the count of shattered pairs. Removing it may require a direct weighted orientation of the multiclass agnostic Hamming hypergraph. Our result is information-theoretic. Like the underlying one-inclusion and compression constructions, it need not be computationally efficient. It also does not provide a black-box reduction for arbitrary bounded losses.
 
 \section{Conclusion}
 
@@ -413,12 +387,10 @@ The setting, learner, and assumptions are specified in Sections~\ref{sec:setting
 
 \appendix
 
-\section{Compression ingredients}
+\section{Realizable compression}
 \label{app:ingredients}
 
-We give a self-contained derivation of the consequences collected in Proposition~\ref{prop:compression}.
-
-\subsection{Realizable compression from DS dimension}
+We give a self-contained derivation of the consequences stated in Proposition~\ref{prop:compression}.
 
 If \(\DS=0\), every hypothesis has the same pointwise behavior and compression size zero suffices. Assume \(\DS\ge1\). The density theorem of \citet[Theorem 1]{pabbaraju2026optimal} and the standard one-inclusion orientation construction give the deterministic realizable learner in their Corollary 1.1. For \(m_0\le C\DS\) training examples, run that learner with target error and failure probability both \(1/6\). For every realizable distribution \(P\), its bounded loss then satisfies
 \[
@@ -428,14 +400,6 @@ If \(\DS=0\), every hypothesis has the same pointwise behavior and compression s
 The density statement extends to infinite label spaces by their Remark 2, and the learner extends by the compactness argument in their Remark 4. Thus \(A_0\) is a deterministic constant-error weak learner using \(O(\DS)\) examples for every label space.
 
 The minimax and boosting construction of \citet{david2016supervised}, stated explicitly as \citet[Corollary C.2]{cohen2025natarajan}, converts a deterministic weak learner using \(O(\DS)\) examples into a realizable compression scheme of size \(O(\DS\log(en))\) on sequences of length at most \(n\). Its compression tuple may repeat input examples, which is why our counting arguments use \(N^k\) rather than binomial coefficients.
-
-\subsection{Inside-menu compression}
-
-Fix a menu \(\mu:X\to2^Y\) of size \(p\). For \(h\in\cH\), define a partial hypothesis that equals \(h(x)\) when \(h(x)\in\mu(x)\) and is undefined otherwise. On every finite support, this partial class has Natarajan dimension at most \(\Nat\) and at most \(p\) active labels per point. Its one-inclusion learner has leave-one-out error \(O(\Nat\log(ep)/m)\). Applying the same weak-learning-to-compression construction gives an \(\ell_\mu\)-sample compression scheme of size
-\[
-O(\Nat\log(ep)\log(em)).
-\]
-This is the construction and proof of \citet[Proposition 3.6]{cohen2025natarajan}. The reconstruction depends only on the selected tuple, \(\cH\), and \(\mu\). It uses no additional side information. When \(p=1\), the unique menu label has zero inside-menu loss and no examples are needed.
 
 \section{Proof of the finite-population compression cover}
 \label{app:cover}
@@ -540,39 +504,35 @@ Rearranging \eqref{eq:mw-regret-app} gives
 Divide by \(T\) and use the first part of the proof.
 \end{proof}
 
-\section{Proof of random-split agnostic compression}
+\section{Proof of the leave-one-out guarantee}
 \label{app:split}
 
-\begin{proof}[Proof of Lemma~\ref{lem:split}]
-Conditional on \(R\), every output of the scheme belongs to
+\begin{proof}[Proof of Lemma~\ref{lem:loo}]
+The first two steps follow \citet[Claims 5.2 and 5.3]{pabbaraju2026optimal}.
+
+The potential. Replace \(h(x_i)\) by a symbol outside the menu if \(h(x_i)\notin\mu(x_i)\), and let \(F\) be the finite set of the resulting patterns of \(\cH\) on \(x_{1:N}\). For \(G\subseteq F\) let \(s(G)\) be the number of pairs \((J,(P_j)_{j\in J})\) such that \(J\subseteq[N]\), each \(P_j\) consists of two labels in \(\mu(x_j)\), and \(\prod_{j\in J}P_j\) is contained in the restriction of \(G\) to \(J\). The pair with \(J=\varnothing\) is counted if \(G\ne\varnothing\). Such sets \(J\) are Natarajan shattered, so
 \[
-\cG_R=\left\{\rho(t):t\in\bigcup_{j=0}^kR^j\right\},
-\qquad
-|\cG_R|\le(k+1)N^k.
+\log s(F)\le\log\sum_{j\le\Nat}\binom Njp^{2j}\le\Lambda:=3\Nat\log(eNp).
 \]
-For fixed \(g\), Hoeffding's comparison theorem for sampling without replacement gives
+Let \(G_{i,y}\) be the set of the patterns in \(G\) with label \(y\) at \(x_i\). Then \(\sum_{y\in\mu(x_i)}s(G_{i,y})\le s(G)\). To see this, let a pair \((J,P)\) be counted in \(s(G_{i,y})\) for exactly \(r\ge1\) labels \(y\). Then \(i\notin J\), the pair is counted in \(s(G)\), and it can be extended by \(i\) and each of the \(\binom r2\) sets of two of these labels. This gives at least \(1+\binom r2\ge r\) pairs, and all of them are different.
+
+Prediction in a fixed order. Let \(0<\eta\le1\) and \(\beta=1-e^{-\eta}\). Consider the points in an order \(z_1,\ldots,z_N\). Retain each \(z_r\) with \(y_r\in\mu(x_r)\) independently with probability \(\beta\), and let \(G_t\subseteq F\) be the patterns that agree with all retained labels among the first \(t-1\) points. The prediction at \(x_t\) is
 \[
-\Pp\{|L_C^\ell(g)-L_R^\ell(g)|>s\}
-\le2e^{-2|C|s^2}.
+p_t(y)=\frac{\E s((G_t)_{t,y})}{\E s(G_t)},\quad y\in\mu(x_t).
 \]
-Because
+The denominator is positive because all points can be dropped. By the inequality above the weights have a total of at most one, and they depend only on earlier labels. If \(y_t\in\mu(x_t)\), then \(\E s(G_{t+1})=(1-\beta)\E s(G_t)+\beta\,\E s((G_t)_{t,y_t})\). So in all cases
 \[
-L_C^\ell(g)-L_V^\ell(g)
-=\frac N{|V|}\left(L_C^\ell(g)-L_R^\ell(g)\right),
+\E s(G_{t+1})=\E s(G_t)\left(1-\beta\,\ell_\mu(p_t,z_t)\right).
 \]
-a union bound and tail integration imply
+Let \(M=\sum_t\ell_\mu(h,z_t)\) be the number of errors of \(h\) inside the menu. The pattern of \(h\) is in \(G_{N+1}\) if none of these \(M\) points is retained. Hence \(\E s(G_{N+1})\ge(1-\beta)^M=e^{-\eta M}\), and
 \[
-\E\sup_{g\in\cG_R}|L_C^\ell(g)-L_V^\ell(g)|
-\le C\sqrt{\frac{\log(2|\cG_R|)}N}
-\le C\sqrt{\frac{(k+1)\log(eN)}N}.
+\beta\sum_t\ell_\mu(p_t,z_t)\le\Lambda+\eta M.
 \]
-The same argument for the single fixed comparator \(h\) gives a smaller bound. Empirical optimality of the compression scheme yields \(L_C^\ell(\widehat h)\le L_C^\ell(h)\). Hence
-\begin{align*}
-L_V^\ell(\widehat h)-L_V^\ell(h)
-&\le[L_V^\ell-L_C^\ell](\widehat h)
-+[L_C^\ell-L_V^\ell](h).
-\end{align*}
-Taking expectations proves the lemma.
+Since \(\eta/\beta\le1+\eta\) and \(1/\beta\le2/\eta\), the total loss is at most \((1+\eta)M+2\Lambda/\eta\).
+
+Adaptation. We run this procedure for \(\eta=2^{-j}\) with \(0\le j\le\lceil\log_2N\rceil\) and treat the predictions as experts. The loss is linear in the weights and has values in \([0,1]\). A self-confident exponentially weighted average \citep{auer2002adaptive} of \(K\) experts has a total loss of at most \(M'+C(\sqrt{M'\log K}+\log K)\), where \(M'\) is the loss of the best expert. A value of \(\eta\) within a factor of two of \(\min\{1,\sqrt{\Lambda/M}\}\) is in the list, so \(M'\le M+C(\sqrt{\Lambda M}+\Lambda)\). Since \(\log K\le C\Lambda\), the total loss is at most \(M+C(\sqrt{\Lambda M}+\Lambda)\) for another constant. This holds for every order.
+
+Leave-one-out rule. The prediction at the point \(x_i\) in a given order depends on the instances and on the labels of the points before it, but not on \(y_i\). The rule averages this prediction over all orders of the population. By linearity its average loss on \(R\) is the average of the losses above divided by \(N\). This proves the claim.
 \end{proof}
 
 \section{Deferred decisions and the complete upper-bound bookkeeping}
@@ -582,36 +542,34 @@ We verify the exact partition identity and the passage between remaining populat
 
 \subsection{Partition identity}
 
-Ignore internal block orders, which are uniform under both procedures. Under the implemented procedure, a fixed disjoint tuple \((A,B,C,I)\) has probability
+Ignore internal block orders, which are uniform under both procedures. Under the implemented procedure, a fixed disjoint tuple \((A,B,I)\) has probability
 \[
 \frac1n
 \binom{n-1}{q}^{-1}
-\binom{n-1-q}{q}^{-1}
-\binom{n-1-2q}{q}^{-1}.
+\binom{n-1-q}{q}^{-1}.
 \]
 Under deferred decisions, its probability is
 \[
 \binom nq^{-1}
 \binom{n-q}{q}^{-1}
-\binom{n-2q}{q}^{-1}
-\frac1{n-3q}.
+\frac1{n-2q}.
 \]
 Both expressions equal
 \[
-\frac{(q!)^3(n-3q-1)!}{n!}.
+\frac{(q!)^2(n-2q-1)!}{n!}.
 \]
 
 \subsection{Subdivision identities}
 
 If \(D\subseteq S\setminus A\) is fixed conditional on \(A\), every later block and remainder is exchangeable within \(S\setminus A\). In particular,
 \[
-\E[L_V(\1_D)\mid A]=L_{S\setminus A}(\1_D).
+\E[L_R(\1_D)\mid A]=L_{S\setminus A}(\1_D).
 \]
-After \((A,B)\) are fixed, the same statement holds with \(S\setminus(A\cup B)\). This justifies passing the bounds from Lemmas~\ref{lem:cover} and \ref{lem:mw} to \(V\).
+This justifies passing the bound from Lemma~\ref{lem:cover} to \(R\). Lemma~\ref{lem:mw} applies directly to \(R\).
 
 \subsection{Inside-menu decomposition}
 
-For any \(g,h\) and any example \((x,y)\),
+For any \(g,h\) and any example \((x,y)\), and by averaging also for randomized \(g\),
 \begin{align*}
 \1\{g(x)\ne y\}-\1\{h(x)\ne y\}
 \le {}&\1\{y\in\mu(x),g(x)\ne y\}
